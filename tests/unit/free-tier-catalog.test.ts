@@ -1,0 +1,61 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  FREE_TIER_BUDGETS,
+  FREE_TIER_TOS,
+  computeFreeTierTotals,
+} from "../../open-sse/config/freeTierCatalog.ts";
+
+test("FREE_TIER_BUDGETS holds positive integer monthly-token budgets", () => {
+  // 2026-09-02 re-audit: gemini + ollama-cloud left (no published cap), nara joined;
+  // #12591 then dropped cerebras (one-time credit) → 17 legacy keys. 2026-11-23 re-audit: the map
+  // mirrors the per-model catalog; ended offers and doubao (no recurring quota) left → 10 keys.
+  // E1a adds seven provider budgets: 10 → 17.
+  // E1b adds MegaNova, Free.ai and Kenari: 17 → 20.
+  // W03c removes api-airforce after its Free key returned 402 paid_model_required.
+  // W04 adds Plugsky, Kiosapi and Septor: 19 → 22.
+  // W06 adds Meldport and Lucidity: 22 → 24.
+  assert.equal(Object.keys(FREE_TIER_BUDGETS).length, 24);
+  for (const [id, tokens] of Object.entries(FREE_TIER_BUDGETS)) {
+    assert.ok(Number.isInteger(tokens) && tokens > 0, `${id} must be a positive integer`);
+  }
+  // docs.mistral.ai usage-limits (2026-11-23): the free mode has no API access.
+  assert.equal(FREE_TIER_BUDGETS.mistral, undefined);
+  assert.equal(FREE_TIER_BUDGETS["api-airforce"], undefined);
+  // 10,000 Neurons/day priced on glm-4.7-flash (Workers AI pricing page, 2026-11-23).
+  assert.equal(FREE_TIER_BUDGETS["cloudflare-ai"], 22_700_000);
+  // #11773: Cerebras is a one-time $5 signup credit, not a recurring monthly grant.
+  assert.equal(FREE_TIER_BUDGETS.cerebras, undefined);
+  // LongCat documents paid API billing: https://longcat.chat/platform/docs/change-log (2026-11-27).
+  assert.equal(FREE_TIER_BUDGETS.longcat, undefined);
+});
+
+test("FREE_TIER_TOS marks proxy-prohibited providers as avoid", () => {
+  for (const id of ["kiro", "amazon-q", "blackbox", "fireworks"]) {
+    assert.equal(FREE_TIER_TOS[id], "avoid", `${id} must be flagged avoid`);
+  }
+});
+
+test("computeFreeTierTotals sums the documented budgets", () => {
+  const t = computeFreeTierTotals();
+  // 2026-11-23 re-audit: 10 providers; 24 + 24 + 22.7 + 15 + 1.44 + 1.2 + 0.8 + 0.48 + 0.16 +
+  // 0.025 = 89,805,000 (the legacy map now mirrors the per-model catalog, ToS-avoid kiro included).
+  // E1a adds 27,456,000 to the old 89,805,000 total.
+  // E1b adds MegaNova (1.2M), Free.ai (0.8M), and Kenari (1.2M).
+  // W03c removes api-airforce's 24M request-based estimate.
+  // W04 adds 9.9M across three provider budgets.
+  // W06 adds 4.92M across two provider budgets.
+  assert.equal(t.providerCount, 24);
+  assert.equal(t.documentedMonthlyTokens, 111_281_000);
+  assert.equal(typeof t.headline, "string");
+  assert.match(t.headline, /over 111M /);
+});
+
+test("computeFreeTierTotals can exclude ToS-avoid providers", () => {
+  const all = computeFreeTierTotals();
+  const clean = computeFreeTierTotals({ excludeTosAvoid: true });
+  assert.equal(all.documentedMonthlyTokens - clean.documentedMonthlyTokens, 25_000);
+  assert.equal(clean.documentedMonthlyTokens, 111_256_000);
+  // W06: 24 legacy provider budgets, minus one ToS-avoid provider.
+  assert.equal(clean.providerCount, 23);
+});
