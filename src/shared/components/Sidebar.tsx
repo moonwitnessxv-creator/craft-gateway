@@ -36,6 +36,7 @@ import Icon from "./Icon";
 import Button from "./Button";
 import Input from "./Input";
 import Modal, { ConfirmModal } from "./Modal";
+import { SLIM_DASHBOARD } from "../constants/craftProfile";
 import CloudSyncStatus from "./CloudSyncStatus";
 import { useTranslations } from "next-intl";
 import {
@@ -759,7 +760,7 @@ export default function Sidebar({ isMacElectron = false }: SidebarProps) {
           paddingBottom: isMacElectron ? "calc(0.5rem + var(--desktop-safe-bottom))" : undefined,
         }}
       >
-        {!isE2EMode && <CloudSyncStatus collapsed={collapsed} />}
+        {!SLIM_DASHBOARD && !isE2EMode && <CloudSyncStatus collapsed={collapsed} />}
         {/* One full-width row per action: side by side, "Shutdown" truncated at the 16 rem width
             (and longer locales truncate both). */}
         <div className="flex flex-col gap-1">

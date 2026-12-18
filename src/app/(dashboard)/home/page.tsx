@@ -1,3 +1,4 @@
+import { SLIM_DASHBOARD } from "@/shared/constants/craftProfile";
 import { getMachineId } from "@/shared/utils/machine";
 import { loadHomeSettings } from "./loadHomeSettings";
 import HomePageClient from "../dashboard/HomePageClient";
@@ -23,10 +24,14 @@ export default async function HomePage() {
       {isBootstrapped && <BootstrapBanner />}
       <FirstRunReadinessCard setupComplete={Boolean(settings.setupComplete)} />
       <UnpricedUsageBanner />
-      <KimiSponsorBanner />
-      <CheaperInferenceSponsorBanner />
-      <VscodeCopilotBanner />
-      <NewsBanner />
+      {!SLIM_DASHBOARD && (
+        <>
+          <KimiSponsorBanner />
+          <CheaperInferenceSponsorBanner />
+          <VscodeCopilotBanner />
+          <NewsBanner />
+        </>
+      )}
       <div className="mb-4">
         <HomeSystemMetricsCards />
       </div>

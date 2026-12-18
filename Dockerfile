@@ -168,6 +168,8 @@ RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-npm-cache,targe
 # never at build time. Turbopack compiles in native Rust memory that lives outside the
 # V8 heap, so OMNIROUTE_BUILD_MEMORY_MB cannot bound it and a memory-constrained
 # build host gets SIGKILLed by the cgroup OOM killer with no error message.
+ARG NEXT_PUBLIC_CRAFT_PROFILE=slim
+ENV NEXT_PUBLIC_CRAFT_PROFILE=${NEXT_PUBLIC_CRAFT_PROFILE}
 ARG OMNIROUTE_USE_TURBOPACK=0
 ENV OMNIROUTE_USE_TURBOPACK="${OMNIROUTE_USE_TURBOPACK}"
 
@@ -259,6 +261,16 @@ RUN --mount=type=cache,id=s/92ca8a61-c1ba-421f-a389-d48ac7258c2d-next-cache,targ
   mkdir -p /app/data \
   && npm run build \
   && node --input-type=module -e "import { createRequire } from 'node:module'; import { pathToFileURL } from 'node:url'; const standaloneRoot = '/app/.build/next/standalone/node_modules/'; const require = createRequire('/app/.build/next/standalone/package.json'); for (const pkg of ['@atjsh/llmlingua-2', '@huggingface/transformers', 'js-tiktoken']) { const resolved = require.resolve(pkg); if (!resolved.startsWith(standaloneRoot)) throw new Error(pkg + ' resolved outside standalone: ' + resolved); await import(pathToFileURL(resolved).href); } const onnxRuntime = require.resolve('onnxruntime-node'); if (!onnxRuntime.startsWith(standaloneRoot)) throw new Error('onnxruntime-node resolved outside standalone: ' + onnxRuntime); await import(pathToFileURL(onnxRuntime).href);"
+
+# Keep build-time tracing and the tokenizer intact. Strip optional packages from
+# the staged standalone tree before COPY so they never enter a runtime layer.
+# Set --build-arg CRAFT_LOCAL_ML=1 for local embeddings / LLMLingua.
+# runner-web and runner-cli copy Playwright directly from builder/node_modules.
+ARG CRAFT_LOCAL_ML=0
+RUN node --input-type=module -e "import { rmSync } from 'node:fs'; \
+  const optional = ['playwright', 'playwright-core']; \
+  if (process.env.CRAFT_LOCAL_ML !== '1') optional.push('@atjsh/llmlingua-2', '@huggingface/transformers', 'onnxruntime-node', 'onnxruntime-web'); \
+  for (const pkg of optional) rmSync('/app/.build/next/standalone/node_modules/' + pkg, { recursive: true, force: true });"
 
 # ── Runtime OS (Wolfi) ─────────────────────────────────────────────────────
 # The runner stages start from Wolfi (Chainguard's open, glibc-based container distro), not
@@ -507,8 +519,7 @@ RUN --network=none codex --version \
 FROM runner-cli-core AS runner-cli-no-docker
 
 # Backward-compatible generic CLI flavor. Existing builds targeting runner-cli
-# retain Docker and Compose clients for operators that connect to a daemon. It
-# stays the LAST stage so a build without --target still produces it.
+# retain Docker and Compose clients for operators that connect to a daemon.
 FROM runner-cli-core AS runner-cli
 
 USER root
@@ -516,3 +527,6 @@ USER root
 RUN apk add --no-cache docker-cli docker-compose
 
 USER node
+
+# Plain docker build defaults to the gateway without browser or CLI integrations.
+FROM runner-base AS craft-gateway

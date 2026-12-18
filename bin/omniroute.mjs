@@ -19,7 +19,9 @@ import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 let updateNotifier = null;
 try {
-  updateNotifier = (await import("update-notifier")).default;
+  if (process.env.CRAFT_PROFILE === "full" && !process.env.OMNIROUTE_NO_UPDATE_NOTIFIER) {
+    updateNotifier = (await import("update-notifier")).default;
+  }
 } catch {
   // update-notifier is optional in pruned standalone environments
 }

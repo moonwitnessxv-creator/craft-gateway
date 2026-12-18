@@ -2,11 +2,11 @@
 /**
  * Validates that:
  *   1. All t("key") calls in bin/cli/commands/ resolve to existing keys in en.json.
- *   2. pt-BR.json has the same top-level shape as en.json (no missing top-level sections).
+ *   2. id.json has the same top-level shape as en.json (no missing top-level sections).
  *   3. No raw string literals are passed to .description() in commands without going
  *      through t() — only warns, does not fail hard (many descriptions use || fallback).
  *
- * Checks 2 and 3 below (pt-BR top-level sections, zh-CN/zh-TW key parity) compare locale
+ * Checks 2 and 3 below (id top-level sections, Indonesian key parity) compare locale
  * catalogs with en.json, and a feature PR adds CLI keys to en.json only — the release refresh
  * completes the locales (`syncUiKeys({ catalog: "cli" })` in scripts/i18n/sync-ui-keys.mjs). So
  * in `pr` mode (scripts/check/lib/gateMode.mjs) only check 1 runs — it judges the commands and
@@ -81,8 +81,8 @@ function loadJson(file) {
 const files = walk(COMMANDS_DIR);
 const usedKeys = collectTKeys(files);
 const en = loadJson(join(LOCALES_DIR, "en.json"));
-const ptBR = loadJson(join(LOCALES_DIR, "pt-BR.json"));
-const zhLocales = ["zh-CN", "zh-TW"].map((n) => [n, loadJson(join(LOCALES_DIR, `${n}.json`))]);
+const indonesian = loadJson(join(LOCALES_DIR, "id.json"));
+const translations = [["id", indonesian]];
 const enKeys = flattenKeys(en);
 
 let errors = 0;
@@ -103,7 +103,7 @@ if (modeInfo.mode === "pr") {
     prModeSkipLine(
       "[cli-i18n]",
       modeInfo,
-      "pt-BR top-level sections and zh-CN/zh-TW key parity compare locale catalogs a feature PR no longer edits; the release refresh completes them (syncUiKeys catalog cli), and a CLI catalog the PR itself changes is judged against the merge base by check-key-completeness --catalog=cli"
+      "id top-level sections and Indonesian key parity compare locale catalogs a feature PR no longer edits; the release refresh completes them (syncUiKeys catalog cli), and a CLI catalog the PR itself changes is judged against the merge base by check-key-completeness --catalog=cli"
     )
   );
   if (errors > 0) {
@@ -114,20 +114,20 @@ if (modeInfo.mode === "pr") {
   process.exit(0);
 }
 
-// Check 2: pt-BR.json has the same top-level sections as en.json
+// Check 2: id.json has the same top-level sections as en.json
 const enTopLevel = Object.keys(en);
-const ptTopLevel = new Set(Object.keys(ptBR));
-const missingTopLevel = enTopLevel.filter((k) => !ptTopLevel.has(k));
+const idTopLevel = new Set(Object.keys(indonesian));
+const missingTopLevel = enTopLevel.filter((k) => !idTopLevel.has(k));
 if (missingTopLevel.length > 0) {
-  console.error("[cli-i18n] Top-level sections in en.json missing from pt-BR.json:");
+  console.error("[cli-i18n] Top-level sections in en.json missing from id.json:");
   for (const k of missingTopLevel) console.error(`  ✗ ${k}`);
   errors += missingTopLevel.length;
 } else {
-  console.log(`[cli-i18n] ✓ pt-BR.json has all ${enTopLevel.length} top-level sections`);
+  console.log(`[cli-i18n] ✓ id.json has all ${enTopLevel.length} top-level sections`);
 }
 
-// Check 3: zh-CN and zh-TW have full key parity with en.json
-for (const [name, cat] of zhLocales) {
+// Check 3: Indonesian has full key parity with en.json
+for (const [name, cat] of translations) {
   const catKeys = flattenKeys(cat);
   const missingKeys = [...enKeys].filter((k) => !catKeys.has(k));
   if (missingKeys.length > 0) {

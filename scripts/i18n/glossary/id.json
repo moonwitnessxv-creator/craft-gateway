@@ -1,0 +1,7 @@
+{
+  "wholeWords": true,
+  "terms": {
+    "risk": { "canonical": "risiko", "synonyms": ["resiko"] },
+    "activity": { "canonical": "aktivitas", "synonyms": ["aktifitas"] }
+  }
+}

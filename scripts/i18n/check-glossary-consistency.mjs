@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * OmniRoute — Chinese terminology glossary consistency gate (zh-CN + zh-TW).
+ * OmniRoute — Indonesian terminology glossary consistency gate.
  *
  * Complements the existing parity (check-ui-keys-coverage.mjs) and ICU
  * (validate_translation.py) checks with a native-quality layer:
@@ -15,8 +15,8 @@
  *     `protectedTermMistranslations` object in the locale's glossary file (ko).
  *
  * Usage:
- *   node scripts/i18n/check-glossary-consistency.mjs                 # zh-CN, exit 1 on drift
- *   node scripts/i18n/check-glossary-consistency.mjs --locale=ko
+ *   node scripts/i18n/check-glossary-consistency.mjs                 # id, exit 1 on drift
+ *   node scripts/i18n/check-glossary-consistency.mjs --locale=id
  *   node scripts/i18n/check-glossary-consistency.mjs --json
  *   node scripts/i18n/check-glossary-consistency.mjs --report        # print, always exit 0
  */
@@ -132,7 +132,7 @@ export function checkGlossaryConsistency(localeMessages, glossary, protectedTerm
 }
 
 function parseArgs(argv) {
-  const opts = { locale: "zh-CN", json: false, report: false };
+  const opts = { locale: "id", json: false, report: false };
   for (const arg of argv.slice(2)) {
     if (arg.startsWith("--locale=")) {
       opts.locale = arg.slice(9);
@@ -145,7 +145,7 @@ function parseArgs(argv) {
         [
           "Usage: node scripts/i18n/check-glossary-consistency.mjs [options]",
           "",
-          "  --locale=<code>   Locale to check (default zh-CN)",
+          "  --locale=<code>   Locale to check (default id)",
           "  --json            Emit JSON report to stdout",
           "  --report          Print violations, exit 0 regardless",
         ].join("\n")

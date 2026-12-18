@@ -1,5 +1,5 @@
 import { getCloudSyncScheduler } from "@/shared/services/cloudSyncScheduler";
-import { isCloudEnabled } from "@/lib/db/settings";
+import { isSlimProfile } from "@/shared/constants/craftProfile";
 import { cleanupProviderConnections } from "@/lib/db/providers";
 
 /**
@@ -10,6 +10,9 @@ export async function initializeCloudSync() {
   try {
     // Cleanup null fields from existing data
     await cleanupProviderConnections();
+
+    // Leave local model health, budget resets and token checks running in initCloudSync.
+    if (isSlimProfile()) return;
 
     // Create scheduler instance with default 15-minute interval
     const scheduler = await getCloudSyncScheduler(null, 15);

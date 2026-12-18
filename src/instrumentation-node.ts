@@ -6,6 +6,7 @@
  * and emit spurious "not supported in Edge Runtime" warnings.
  */
 
+import { isSlimProfile } from "@/shared/constants/craftProfile";
 import { markServerReady, markServerStarting } from "@/lib/serverLifecycle";
 import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
 import { normalizeBootError } from "@/lib/instrumentationBootError";
@@ -532,13 +533,18 @@ export const OPTIONAL_BOOT_SUBSYSTEMS: ReadonlyArray<OptionalBootSubsystem> = [
   },
 ];
 
+// Keep pricing, model capabilities and live combo monitoring available in slim mode.
+const SLIM_BOOT_SUBSYSTEMS = new Set(["pricing-sync", "models-dev-sync", "live-dashboard-ws"]);
+
 /**
  * Start the optional boot subsystems in parallel unless headless mode is on.
  * Resolves with the names whose `start()` resolved. `subsystems`, `env` and
  * `log` are injectable for tests (no module mocking needed).
  */
 export async function startOptionalBootSubsystems(
-  subsystems: ReadonlyArray<OptionalBootSubsystem> = OPTIONAL_BOOT_SUBSYSTEMS,
+  subsystems: ReadonlyArray<OptionalBootSubsystem> = isSlimProfile()
+    ? OPTIONAL_BOOT_SUBSYSTEMS.filter(({ name }) => SLIM_BOOT_SUBSYSTEMS.has(name))
+    : OPTIONAL_BOOT_SUBSYSTEMS,
   {
     env = process.env,
     log = console.log,
@@ -715,7 +721,7 @@ export async function registerNodejs(): Promise<void> {
 
   // Free-proxy auto-sync scheduler (re-fetches free-proxy sources on interval, #7079).
   // Optional: skipped in headless mode (src/lib/system/headless.ts).
-  if (!skipInHeadless("free-proxy-sync")) {
+  if (!isSlimProfile() && !skipInHeadless("free-proxy-sync")) {
     await import("@/lib/freeProxyProviders/scheduler");
   }
 
@@ -740,25 +746,27 @@ export async function registerNodejs(): Promise<void> {
     const { startQuotaSessionRecovery } = await import("@/lib/quota/quotaSessionRecovery");
     startQuotaSessionRecovery();
     console.log("[STARTUP] Quota session recovery scheduler started (opt-in)");
-    const { startQuotaAutoPing } = await import("@/lib/services/quotaAutoPing");
-    startQuotaAutoPing();
-    console.log("[STARTUP] Quota auto-ping scheduler started (opt-in, no-op until enabled)");
-    const { startDailyCheckIn } = await import("@/lib/services/dailyCheckIn");
-    startDailyCheckIn();
-    const { startBankedResetAutoApply } = await import("@/lib/services/bankedResetAutoApply");
-    startBankedResetAutoApply();
-    console.log(
-      "[STARTUP] Banked-reset auto-apply scheduler started (opt-in, no-op until enabled)"
-    );
-    const { startCodexWakeups } = await import("@/lib/services/codexWakeups");
-    startCodexWakeups();
-    console.log("[STARTUP] Codex wakeup scheduler started (no-op until a task is created)");
-    const { startCodexResetCreditAutospend } =
-      await import("@/lib/services/codexResetCreditAutospend");
-    startCodexResetCreditAutospend();
-    console.log(
-      "[STARTUP] Codex reset-credit auto-spend scheduler started (opt-in, no-op until enabled)"
-    );
+    if (!isSlimProfile()) {
+      const { startQuotaAutoPing } = await import("@/lib/services/quotaAutoPing");
+      startQuotaAutoPing();
+      console.log("[STARTUP] Quota auto-ping scheduler started (opt-in, no-op until enabled)");
+      const { startDailyCheckIn } = await import("@/lib/services/dailyCheckIn");
+      startDailyCheckIn();
+      const { startBankedResetAutoApply } = await import("@/lib/services/bankedResetAutoApply");
+      startBankedResetAutoApply();
+      console.log(
+        "[STARTUP] Banked-reset auto-apply scheduler started (opt-in, no-op until enabled)"
+      );
+      const { startCodexWakeups } = await import("@/lib/services/codexWakeups");
+      startCodexWakeups();
+      console.log("[STARTUP] Codex wakeup scheduler started (no-op until a task is created)");
+      const { startCodexResetCreditAutospend } =
+        await import("@/lib/services/codexResetCreditAutospend");
+      startCodexResetCreditAutospend();
+      console.log(
+        "[STARTUP] Codex reset-credit auto-spend scheduler started (opt-in, no-op until enabled)"
+      );
+    }
     // Optional: cloud/model sync is skipped in headless mode (src/lib/system/headless.ts).
     if (!skipInHeadless("cloud-sync")) {
       const cloudSyncInitialized = await ensureCloudSyncInitialized();
@@ -851,7 +859,7 @@ export async function registerNodejs(): Promise<void> {
       console.log(
         `[STARTUP] Migrated Codex connection defaults for ${migration.updatedConnectionIds.length} connection(s)`
       );
-      if (settings.cloudEnabled === true) {
+      if (!isSlimProfile() && settings.cloudEnabled === true) {
         const [{ syncToCloud }, { getConsistentMachineId }] = await Promise.all([
           import("@/lib/cloudSync"),
           import("@/shared/utils/machineId"),

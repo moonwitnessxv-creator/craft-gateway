@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isOptionalCraftPath, isSlimProfile } from "../../shared/constants/craftProfile";
 import { getCachedBodySizeSettings } from "../../lib/db/readCache";
 import { isDraining } from "../../lib/gracefulShutdown";
 import { checkBodySize, getBodySizeLimit } from "../../shared/middleware/bodySizeGuard";
@@ -322,6 +323,16 @@ export async function runAuthzPipeline(
   const corsRelaxOrigin =
     classification.routeClass === "CLIENT_API" ||
     (classification.routeClass === "PUBLIC" && classification.reason === "public_readonly_prefix");
+
+  if (isSlimProfile() && isOptionalCraftPath(guardedPathname)) {
+    const response = NextResponse.json(
+      { error: { message: "Feature unavailable in this profile", code: "feature_disabled" } },
+      { status: 404, headers: { "Cache-Control": "no-store" } }
+    );
+    stampRouteResponse(response, requestId, classification.routeClass);
+    applyCorsHeaders(response, request, corsRelaxOrigin);
+    return response;
+  }
 
   if (guardedPathname.startsWith("/api/") && isDraining()) {
     const response = drainingResponse(requestId);

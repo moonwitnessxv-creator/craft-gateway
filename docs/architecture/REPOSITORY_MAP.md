@@ -201,7 +201,7 @@ src/
 ├── mitm/                 # MITM / TPROXY capture: cert/, dns/, handlers/, targets/, inspector/, tproxy/ (C addon)
 ├── server/               # Server-only: authz/ (route guard pipeline), auth/, cors/, origin/, ws/
 ├── domain/               # Policy engine, fallback, cost rules, lockout, quota cache, assessment/
-├── i18n/                 # next-intl: messages/ (67 locales), global-error-messages/ (generated), routeNamespaces.generated.json
+├── i18n/                 # next-intl: messages/ (2 locales), global-error-messages/ (generated), routeNamespaces.generated.json
 ├── store/                # Zustand client stores (theme, notifications, …)
 ├── hooks/                # Client hooks (live dashboard, compression preview, breaker health)
 ├── types/                # Ambient and shared type declarations
@@ -385,7 +385,7 @@ These are not npm workspaces. Each has its own `package.json` and lockfile; the 
 | `cold-start-bench.sh`                                                       | Cold-start benchmark — see [PERF_BASELINE.md](../ops/PERF_BASELINE.md)                     |
 | `cli/commands/`                                                             | One module per CLI command (about 100, including the `setup-*` integrations)               |
 | `cli/api-commands/`                                                         | Generated from `docs/openapi.yaml` by `npm run build:cli-api` — do not edit                |
-| `cli/locales/`                                                              | CLI message catalogs (67 locales)                                                          |
+| `cli/locales/`                                                              | CLI message catalogs (2 locales)                                                          |
 | `cli/tui/`, `cli/tui-components/`                                           | Terminal UI                                                                                |
 | `cli/tray/`                                                                 | System tray and autostart (Windows PowerShell backend, systray on macOS/Linux)             |
 | `cli/runtime/`                                                              | Native runtime resolution (`sqliteRuntime.mjs`, `magicBytes.mjs`), process supervisor      |
@@ -542,7 +542,7 @@ security pages excluded); `docs/meta.json` sets the sidebar order. Start at [REA
 | `diagrams/`        | Mermaid sources (`.mmd`), rendered SVGs (`exported/`) and README SVGs from `scripts/docs/gen-readme-*`                                                |
 | `assets/`          | Language-flag SVGs and other README assets                                                                                                            |
 | `screenshots/`     | Screenshots used by the README and guides                                                                                                             |
-| `i18n/`            | Translated mirrors: one folder per locale (66) with root docs and a `docs/` subset; produced by `npm run i18n:run` — see [I18N.md](../guides/I18N.md) |
+| `i18n/`            | Translated mirrors: one folder per locale (1) with root docs and a `docs/` subset; produced by `npm run i18n:run` — see [I18N.md](../guides/I18N.md) |
 | top-level `*.md`   | `README.md` (doc index), `DEVELOPER-ENVIRONMENT.md` and a few standalone notes                                                                        |
 
 Key entry points: [ARCHITECTURE.md](ARCHITECTURE.md),

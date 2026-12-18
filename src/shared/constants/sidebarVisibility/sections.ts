@@ -1,3 +1,4 @@
+import { isOptionalCraftPath, SLIM_DASHBOARD } from "../craftProfile";
 import type {
   SidebarItemDefinition,
   SidebarItemGroup,
@@ -831,7 +832,7 @@ const HELP_ITEMS: readonly SidebarItemDefinition[] = [
 
 // ─── Sections ────────────────────────────────────────────────────────────────
 
-export const SIDEBAR_SECTIONS: readonly SidebarSectionDefinition[] = [
+const ALL_SECTIONS: readonly SidebarSectionDefinition[] = [
   {
     id: "home",
     titleKey: "home",
@@ -900,3 +901,20 @@ export const SIDEBAR_SECTIONS: readonly SidebarSectionDefinition[] = [
     children: HELP_ITEMS,
   },
 ] as const;
+
+function visibleInSlim(item: SidebarItemDefinition): boolean {
+  return item.id !== "issues" && !isOptionalCraftPath(item.href);
+}
+
+function slimChildren(child: SidebarSectionChild): SidebarSectionChild[] {
+  if (!("items" in child)) return visibleInSlim(child) ? [child] : [];
+  const items = child.items.filter(visibleInSlim);
+  return items.length ? [{ ...child, items }] : [];
+}
+
+export const SIDEBAR_SECTIONS: readonly SidebarSectionDefinition[] = SLIM_DASHBOARD
+  ? ALL_SECTIONS.map((section) => ({
+      ...section,
+      children: section.children.flatMap(slimChildren),
+    })).filter((section) => section.children.length > 0)
+  : ALL_SECTIONS;

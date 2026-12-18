@@ -44,6 +44,7 @@ x-common: &common
   stop_grace_period: 40s
   env_file: .env
   environment:
+    - CRAFT_PROFILE=${CRAFT_PROFILE:-slim}
     - DATA_DIR=/app/data # Must match the volume mount below
     - OMNIROUTE_BASE_PATH=${OMNIROUTE_BASE_PATH:-}
     - PORT=${PORT:-20128}
@@ -108,6 +109,8 @@ services:
       context: .
       target: runner-base
       args:
+        NEXT_PUBLIC_CRAFT_PROFILE: ${CRAFT_PROFILE:-slim}
+        CRAFT_LOCAL_ML: ${CRAFT_LOCAL_ML:-0}
         OMNIROUTE_BASE_PATH: ${OMNIROUTE_BASE_PATH:-}
     image: omniroute:base
     ports:
@@ -233,6 +236,8 @@ services:
       context: .
       target: runner-base
       args:
+        NEXT_PUBLIC_CRAFT_PROFILE: ${CRAFT_PROFILE:-slim}
+        CRAFT_LOCAL_ML: ${CRAFT_LOCAL_ML:-0}
         OMNIROUTE_BASE_PATH: ${OMNIROUTE_BASE_PATH:-}
     image: omniroute:base
     ports:

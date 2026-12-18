@@ -305,7 +305,7 @@ function getPreferredEnvFilePath(env = process.env) {
 
 // ── Auto-Updater Configuration ──────────────────────────────
 autoUpdater.autoDownload = false;
-autoUpdater.autoInstallOnAppQuit = true;
+autoUpdater.autoInstallOnAppQuit = process.env.CRAFT_PROFILE === "full";
 autoUpdater.logger = console;
 
 // ── Helper: Send IPC event to renderer (#5) ────────────────
@@ -1433,7 +1433,7 @@ app.whenReady().then(async () => {
   }
 
   // Check for updates after a short delay (don't block startup)
-  if (!isDev) {
+  if (!isDev && process.env.CRAFT_PROFILE === "full") {
     setTimeout(() => {
       checkForUpdates(true);
     }, 3000);
